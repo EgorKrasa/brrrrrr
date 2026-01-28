@@ -2,16 +2,15 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
+ENV PORT=8000
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
-
-ENV APP_PORT=8000
-ENV STORAGE_DIR=storage
-
-EXPOSE 8000
+COPY main.py .
 
 VOLUME ["/app/storage"]
 
-CMD ["python", "app.py"]
+EXPOSE 8000
+
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port $PORT"]
