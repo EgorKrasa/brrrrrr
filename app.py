@@ -5,12 +5,14 @@ from flask import Flask, request, jsonify, send_from_directory, render_template
 
 app = Flask(__name__)
 
-STORAGE_DIR = "storage"
+# ===== настройки =====
+PORT = int(os.getenv("APP_PORT", 8000))
+STORAGE_DIR = os.getenv("STORAGE_DIR", "storage")
 METADATA_FILE = "metadata.json"
 
 os.makedirs(STORAGE_DIR, exist_ok=True)
 
-# ---------- helpers ----------
+# ===== helpers =====
 def load_metadata():
     if not os.path.exists(METADATA_FILE):
         return {}
@@ -21,10 +23,10 @@ def save_metadata(data):
     with open(METADATA_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-# ---------- routes ----------
+# ===== routes =====
 @app.route("/")
 def index():
-    return "Ку это облачное файловое хранилище"
+    return "Ку это облачное файловое хранилище)"
 
 @app.route("/upload", methods=["GET", "POST"])
 def upload_file():
@@ -38,7 +40,6 @@ def upload_file():
     if file.filename == "":
         return {"error": "Пустое имя файла"}, 400
 
-    # подкаталог по дате
     date_folder = datetime.now().strftime("%Y-%m-%d")
     folder_path = os.path.join(STORAGE_DIR, date_folder)
     os.makedirs(folder_path, exist_ok=True)
@@ -54,12 +55,11 @@ def upload_file():
     }
     save_metadata(metadata)
 
-    return {"message": "Файл загружен успешно"}
+    return {"message": "Файл загружен"}
 
 @app.route("/list")
 def list_files():
-    metadata = load_metadata()
-    return jsonify(metadata)
+    return jsonify(load_metadata())
 
 @app.route("/files/<filename>")
 def download_file(filename):
@@ -69,8 +69,12 @@ def download_file(filename):
 
     path = metadata[filename]["path"]
     directory, file = os.path.split(path)
-    return send_from_directory(os.path.join(STORAGE_DIR, directory), file, as_attachment=True)
+    return send_from_directory(
+        os.path.join(STORAGE_DIR, directory),
+        file,
+        as_attachment=True
+    )
 
-# ---------- run ----------
+# ===== run =====
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=PORT)
